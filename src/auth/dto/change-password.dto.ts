@@ -1,0 +1,12 @@
+import { IsNotEmpty, IsString, MaxLength, MinLength } from 'class-validator';
+
+export class ChangePasswordDto {
+  @IsString({ message: 'Password saat ini wajib diisi' })
+  @IsNotEmpty({ message: 'Password saat ini wajib diisi' })
+  currentPassword: string;
+
+  @IsString({ message: 'Password baru wajib diisi' })
+  @MinLength(8, { message: 'Password baru minimal 8 karakter' })
+  @MaxLength(72, { message: 'Password baru maksimal 72 karakter' })
+  newPassword: string;
+}

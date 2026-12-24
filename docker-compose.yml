@@ -1,0 +1,26 @@
+services:
+  # Database PostgreSQL untuk FinFamily API
+  postgres-db:
+    image: postgres:16-alpine
+    container_name: finfamily_postgres_container
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: supersecretpassword
+      POSTGRES_DB: finfamily_db
+    ports:
+      # Format: PortKomputer:PortContainer
+      # 5434 dipakai agar tidak bentrok dengan container database lain di komputer
+      # (mis. database kelas di port 5432). Samakan dengan DB_PORT di .env.
+      - "5434:5432"
+    volumes:
+      # Menyimpan data database
+      - finfamily_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d finfamily_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  finfamily_postgres_data:

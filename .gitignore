@@ -1,0 +1,30 @@
+# compiled output
+/dist
+/node_modules
+/build
+
+# Logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Tests / coverage
+/coverage
+/.nyc_output
+
+# IDE / OS
+/.idea
+/.vscode
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+
+.env.example
