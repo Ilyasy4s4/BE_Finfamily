@@ -1,8 +1,7 @@
 # FinFamily API
 
 Backend REST API untuk aplikasi **FinFamily** (proyek Capstone). Dibangun dengan
-**NestJS 12 + TypeScript (ESM) + PostgreSQL + TypeORM**, mengikuti pola project
-referensi kelas: modul/controller/service/DTO/entity, `ValidationPipe` ketat,
+**NestJS 12 + TypeScript (ESM) + PostgreSQL + TypeORM**, `ValidationPipe` ketat,
 envelope respons seragam, filter error global, middleware log HTTP, validasi
 environment dengan Joi, Swagger, dan seed data contoh.
 
@@ -495,16 +494,5 @@ npm run test:e2e
 
 Helper test ada di `test/api-client.ts`, `test/suite.ts`, dan `test/test-app.ts`.
 
-## 11. Catatan & batasan
 
-- Skema database disinkronkan otomatis oleh TypeORM hanya pada development/test
-  (`DB_SYNCHRONIZE`); untuk production siapkan migrasi dan set
-  `DB_SYNCHRONIZE=false`.
-- Logout tidak mencabut token di server (tanpa blacklist/refresh token).
-- Notifikasi dan laporan keuangan dihitung dari data transaksi/pengaturan saat
-  ini; tidak ada tabel notifikasi.
-- Layanan OCR dan model AI eksternal tidak diwajibkan: klasifikasi, rekomendasi,
-  dan sentimen memakai aturan kata kunci; scan struk tetap bisa memakai mode
-  demo/manual tanpa OCR.
-- Aplikasi Flutter belum terhubung ke API ini; langkah berikutnya adalah
-  menambahkan layer HTTP di Flutter dan mengarahkannya ke base URL `/api/v1`.
+
