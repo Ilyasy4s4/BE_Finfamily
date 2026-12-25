@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi, afterEach } from 'vitest';
+import { OAuth2Client } from 'google-auth-library';
 import {
   authMe,
   call,
@@ -408,6 +409,144 @@ describe('Auth', () => {
     // JWT stateless: klien yang membuang token; server tidak menyimpan daftar cabut.
     const me = await authMe(s.ilyas.token);
     expect(me.email).toBe(ILYAS_EMAIL);
+  });
+});
+
+describe('Google OAuth', () => {
+  const GOOGLE_CLIENT_ID = 'test-google-web-client-id.apps.googleusercontent.com';
+  const GOOGLE_ID_TOKEN = 'fake-google-id-token';
+
+  const mockVerifyIdToken = (payload: Record<string, unknown>) => {
+    const ticket = {
+      getPayload: () => payload,
+    };
+    return vi
+      .spyOn(OAuth2Client.prototype, 'verifyIdToken')
+      .mockResolvedValue(ticket as never);
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('login Google dengan token valid (user baru) -> 200, membuat family & member', async () => {
+    mockVerifyIdToken({
+      sub: 'google-user-123',
+      email: 'google.baru@example.com',
+      name: 'Google Baru',
+      picture: 'https://example.com/avatar.jpg',
+      email_verified: true,
+    });
+
+    const res = await call('post', '/auth/google', {
+      body: { idToken: GOOGLE_ID_TOKEN },
+    });
+    const data = expectOk(res, 200);
+
+    expect(typeof data.accessToken).toBe('string');
+    expect(data.tokenType).toBe('Bearer');
+    expect(typeof data.expiresIn).toBe('string');
+    expect(data.user).toMatchObject({
+      name: 'Google Baru',
+      email: 'google.baru@example.com',
+      role: 'kepala',
+      familyName: 'Keluarga Google',
+      spaceId: 'google.baru@example.com',
+      ownSpaceId: 'google.baru@example.com',
+      isOwner: true,
+      isInFamily: false,
+      setupDone: false,
+    });
+    expect(data.user.familyId).toBe(data.user.ownFamilyId);
+    expect(data.user.permissions.manageFamily).toBe(true);
+  });
+
+  it('login Google dengan token valid (user lama Google) -> 200, tidak membuat duplikasi', async () => {
+    mockVerifyIdToken({
+      sub: 'google-user-456',
+      email: 'google.lama@example.com',
+      name: 'Google Lama',
+      picture: 'https://example.com/avatar2.jpg',
+      email_verified: true,
+    });
+
+    // Pertama: register lewat Google
+    const first = await call('post', '/auth/google', {
+      body: { idToken: GOOGLE_ID_TOKEN },
+    });
+    const firstData = expectOk(first, 200);
+    const userId = firstData.user.id;
+
+    // Kedua: login lagi dengan token yang sama
+    mockVerifyIdToken({
+      sub: 'google-user-456',
+      email: 'google.lama@example.com',
+      name: 'Google Lama',
+      picture: 'https://example.com/avatar2.jpg',
+      email_verified: true,
+    });
+    const second = await call('post', '/auth/google', {
+      body: { idToken: GOOGLE_ID_TOKEN },
+    });
+    const secondData = expectOk(second, 200);
+
+    expect(secondData.user.id).toBe(userId);
+    expect(secondData.user.email).toBe('google.lama@example.com');
+  });
+
+  it('Google token invalid -> 401', async () => {
+    vi.spyOn(OAuth2Client.prototype, 'verifyIdToken').mockRejectedValue(
+      new Error('Invalid token'),
+    );
+
+    const res = await call('post', '/auth/google', {
+      body: { idToken: 'invalid-token' },
+    });
+    expectError(res, 401, 'Token Google tidak valid');
+  });
+
+  it('Google token tanpa email_verified -> 401', async () => {
+    mockVerifyIdToken({
+      sub: 'google-user-789',
+      email: 'unverified@example.com',
+      name: 'Unverified',
+      email_verified: false,
+    });
+
+    const res = await call('post', '/auth/google', {
+      body: { idToken: GOOGLE_ID_TOKEN },
+    });
+    expectError(res, 401, 'belum diverifikasi');
+  });
+
+  it('email sudah terdaftar pakai password -> auto-link account, login Google berhasil', async () => {
+    // Register user dengan email + password dulu
+    await registerUser('User Biasa', 'user.biasa@example.com', 'Rahasia123');
+
+    // Lalu login dengan Google pakai email yang sama
+    mockVerifyIdToken({
+      sub: 'google-user-linked',
+      email: 'user.biasa@example.com',
+      name: 'User Biasa',
+      picture: 'https://example.com/avatar-linked.jpg',
+      email_verified: true,
+    });
+
+    const res = await call('post', '/auth/google', {
+      body: { idToken: GOOGLE_ID_TOKEN },
+    });
+    const data = expectOk(res, 200);
+
+    expect(typeof data.accessToken).toBe('string');
+    expect(data.user.email).toBe('user.biasa@example.com');
+    expect(data.user.role).toBe('kepala');
+  });
+
+  it('validasi body: idToken kosong -> 400', async () => {
+    const res = await call('post', '/auth/google', {
+      body: { idToken: '' },
+    });
+    expectError(res, 400, 'idToken wajib diisi');
   });
 });
 

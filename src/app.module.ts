@@ -46,6 +46,9 @@ import { TransactionsModule } from './transactions/transactions.module.js';
           'any.required': 'JWT_SECRET wajib diisi',
         }),
         JWT_EXPIRES_IN: Joi.string().default('7d'),
+        GOOGLE_WEB_CLIENT_ID: Joi.string().required().messages({
+          'any.required': 'GOOGLE_WEB_CLIENT_ID wajib diisi',
+        }),
 
         SEED_ON_START: Joi.boolean().default(false),
         ADMIN_API_KEY: Joi.string()

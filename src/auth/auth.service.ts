@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   UnauthorizedException,
@@ -6,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
+import { OAuth2Client } from 'google-auth-library';
 import bcrypt from 'bcryptjs';
 import { DataSource, Not, Repository } from 'typeorm';
 import {
@@ -17,6 +19,7 @@ import { FamilyMember } from '../families/entities/family-member.entity.js';
 import { Family } from '../families/entities/family.entity.js';
 import { FinanceSetup } from '../finance/entities/finance-setup.entity.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
+import { GoogleLoginDto } from './dto/google-login.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
@@ -38,6 +41,8 @@ export function buildFamilyName(userName: string): string {
 
 @Injectable()
 export class AuthService {
+  private readonly oAuth2Client: OAuth2Client;
+
   constructor(
     @InjectRepository(User)
     private readonly users: Repository<User>,
@@ -50,7 +55,10 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
     private readonly dataSource: DataSource,
-  ) {}
+  ) {
+    const clientId = this.configService.get<string>('GOOGLE_WEB_CLIENT_ID');
+    this.oAuth2Client = new OAuth2Client(clientId);
+  }
 
   private normalizeEmail(email: string): string {
     return email.trim().toLowerCase();
@@ -76,6 +84,7 @@ export class AuthService {
         name,
         email,
         passwordHash,
+        authProvider: 'email',
         setupDone: false,
         activeFamilyId: null,
       });
@@ -107,7 +116,7 @@ export class AuthService {
   async login(dto: LoginDto): Promise<AuthResponse> {
     const email = this.normalizeEmail(dto.email);
     const user = await this.users.findOneBy({ email });
-    if (!user) {
+    if (!user || !user.passwordHash) {
       throw new UnauthorizedException('Email atau password salah');
     }
     const valid = await bcrypt.compare(dto.password, user.passwordHash);
@@ -115,6 +124,110 @@ export class AuthService {
       throw new UnauthorizedException('Email atau password salah');
     }
     return this.buildAuthResponse(user);
+  }
+
+  async loginWithGoogle(dto: GoogleLoginDto): Promise<AuthResponse> {
+    const { idToken } = dto;
+
+    // Verifikasi idToken dengan Google.
+    let ticket;
+    try {
+      ticket = await this.oAuth2Client.verifyIdToken({
+        idToken,
+        audience: this.configService.get<string>('GOOGLE_WEB_CLIENT_ID'),
+      });
+    } catch {
+      throw new UnauthorizedException('Token Google tidak valid');
+    }
+
+    const payload = ticket.getPayload();
+    if (!payload) {
+      throw new UnauthorizedException('Token Google tidak valid');
+    }
+
+    // Auto-link hanya diizinkan jika email telah diverifikasi oleh Google.
+    if (payload.email_verified !== true) {
+      throw new UnauthorizedException(
+        'Email Google belum diverifikasi. Silakan verifikasi email di akun Google.',
+      );
+    }
+
+    const googleId = payload.sub;
+    const email = payload.email?.toLowerCase();
+    const name = (payload.name ?? email?.split('@')[0] ?? 'Pengguna Google').trim();
+    const picture = payload.picture ?? null;
+
+    if (!email) {
+      throw new UnauthorizedException('Token Google tidak mengandung email');
+    }
+
+    // Cari user berdasarkan googleId atau email.
+    const existingUser = await this.users.findOne({
+      where: [{ googleId }, { email }],
+    });
+
+    // Skenario 1: User BARU (belum ada di DB) -> buat akun baru.
+    if (!existingUser) {
+      const user = await this.dataSource.transaction(async (manager) => {
+        const userRepo = manager.getRepository(User);
+        const familyRepo = manager.getRepository(Family);
+        const memberRepo = manager.getRepository(FamilyMember);
+
+        const created = userRepo.create({
+          name,
+          email,
+          passwordHash: null,
+          googleId,
+          authProvider: 'google',
+          avatarUrl: picture,
+          setupDone: false,
+          activeFamilyId: null,
+        });
+        await userRepo.save(created);
+
+        const family = familyRepo.create({
+          name: buildFamilyName(name),
+          ownerId: created.id,
+        });
+        await familyRepo.save(family);
+
+        created.activeFamilyId = family.id;
+        await userRepo.save(created);
+
+        await memberRepo.save(
+          memberRepo.create({
+            familyId: family.id,
+            userId: created.id,
+            role: 'kepala',
+            allowance: 0,
+          }),
+        );
+        return created;
+      });
+
+      return this.buildAuthResponse(user);
+    }
+
+    // Skenario 2: User sudah ada dan authProvider = 'google' -> langsung login.
+    if (existingUser.authProvider === 'google') {
+      // Perbarui avatar jika ada, lalu login.
+      if (picture && existingUser.avatarUrl !== picture) {
+        existingUser.avatarUrl = picture;
+        await this.users.save(existingUser);
+      }
+      return this.buildAuthResponse(existingUser);
+    }
+
+    // Skenario 3: Email terdaftar dengan password biasa -> auto-link account.
+    // Hanya boleh link jika email sama (sudah dipastikan oleh query di atas).
+    existingUser.googleId = googleId;
+    existingUser.authProvider = 'google';
+    if (picture) {
+      existingUser.avatarUrl = picture;
+    }
+    await this.users.save(existingUser);
+
+    return this.buildAuthResponse(existingUser);
   }
 
   async updateProfile(
@@ -134,6 +247,11 @@ export class AuthService {
   ): Promise<{ changed: boolean }> {
     const user = await this.users.findOneBy({ id: userId });
     if (!user) throw new UnauthorizedException('Akun tidak ditemukan');
+    if (!user.passwordHash) {
+      throw new BadRequestException(
+        'Akun ini login pakai Google. Silakan buat password terlebih dahulu atau gunakan login Google.',
+      );
+    }
     const valid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
     if (!valid) {
       throw new UnauthorizedException('Password saat ini salah');
