@@ -14,6 +14,7 @@ import { Public } from '../common/decorators/public.decorator.js';
 import type { AuthUser } from '../common/interfaces/auth-user.interface.js';
 import { AuthService } from './auth.service.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
+import { GoogleLoginDto } from './dto/google-login.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
@@ -39,6 +40,14 @@ export class AuthController {
   @Post('login')
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
+  }
+
+  /** Login dengan Google OAuth (idToken). */
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Post('google')
+  googleLogin(@Body() dto: GoogleLoginDto) {
+    return this.authService.loginWithGoogle(dto);
   }
 
   /** Profil, peran, ruang aktif, jatah, dan hak akses pengguna yang login. */

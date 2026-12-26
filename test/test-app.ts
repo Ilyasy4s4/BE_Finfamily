@@ -108,6 +108,7 @@ export async function createTestApp(
     JWT_SECRET:
       'finfamily-test-secret-0123456789abcdef-minimal-32-karakter',
     JWT_EXPIRES_IN: '1h',
+    GOOGLE_WEB_CLIENT_ID: 'test-google-web-client-id.apps.googleusercontent.com',
     ADMIN_API_KEY: 'finfamily-test-admin-key',
     OCR_SERVICE_URL: options.ocrServiceUrl ?? '',
     OCR_TIMEOUT_MS: String(options.ocrTimeoutMs ?? 30_000),
