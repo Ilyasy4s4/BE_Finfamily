@@ -413,7 +413,6 @@ describe('Auth', () => {
 });
 
 describe('Google OAuth', () => {
-  const GOOGLE_CLIENT_ID = 'test-google-web-client-id.apps.googleusercontent.com';
   const GOOGLE_ID_TOKEN = 'fake-google-id-token';
 
   const mockVerifyIdToken = (payload: Record<string, unknown>) => {

@@ -6,7 +6,12 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import type { AuthUser } from '../common/interfaces/auth-user.interface.js';
-import { todayIso, todayParts } from '../common/utils/date-only.js';
+import {
+  currentMonthKey,
+  todayIso,
+  todayParts,
+  type DateParts,
+} from '../common/utils/date-only.js';
 import type { BudgetSnapshot, UsageSummary } from '../domain/budget.js';
 import {
   assessPlan,
@@ -62,12 +67,20 @@ export class PlansService {
   }
 
   private adviceOf(context: MonthContext): SavingAdvice | null {
+    // Saran "akhir bulan" hanya relevan untuk bulan berjalan. Untuk bulan lain
+    // (mis. ?month=2025-01) pakai pertengahan bulan agar hasil tidak tergantung
+    // tanggal hari ini saat test/dipakai.
+    const today = todayParts();
+    const now: DateParts =
+      context.monthKey === currentMonthKey()
+        ? today
+        : { year: context.month.year, month: context.month.month, day: 15 };
     return buildSavingAdvice({
       setup: context.setup,
       budget: context.budget,
       plans: context.plans,
       usage: context.usage,
-      now: todayParts(),
+      now,
     });
   }
 

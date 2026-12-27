@@ -35,6 +35,13 @@ cp .env.example .env      # PowerShell: Copy-Item .env.example .env
 npm run start:dev
 ```
 
+Alternatif container untuk API (opsional, butuh PostgreSQL berjalan):
+
+```bash
+docker build -t finfamily-api .
+docker run --rm -p 3000:3000 --env-file .env finfamily-api
+```
+
 Alamat penting:
 
 | Alamat | Keterangan |
@@ -75,9 +82,10 @@ Validasi env dilakukan Joi saat aplikasi start (gagal cepat bila salah).
 | `DB_SYNCHRONIZE` | (kosong) | Kosong = `true` hanya saat `development`; production sebaiknya `false` |
 | `JWT_SECRET` | minimal 32 karakter | Kunci tanda tangan JWT |
 | `JWT_EXPIRES_IN` | `7d` | Masa berlaku token |
+| `GOOGLE_WEB_CLIENT_ID` | (wajib) | Web OAuth Client ID untuk verifikasi `idToken` login Google; samakan dengan `config/dev.json` Flutter |
 | `SEED_ON_START` | `true` | Isi data contoh saat aplikasi start bila DB kosong |
 | `ADMIN_API_KEY` | `finfamily-admin-dev-key` | Kunci header `x-admin-key` untuk endpoint admin |
-| `OCR_SERVICE_URL` | (kosong) | URL layanan OCR struk; kosong = upload foto membalas `503` |
+| `OCR_SERVICE_URL` | (kosong) | URL layanan OCR struk; kosong = upload foto membalas `503`. Contoh dev: `http://127.0.0.1:5001/ocr` (lihat `../OCR/README.md`) |
 | `OCR_TIMEOUT_MS` | `30000` | Timeout panggilan OCR (1000–120000 ms) |
 | `SWAGGER_ENABLED` | `true` | Aktif/nonaktifkan Swagger di `/docs` |
 
@@ -379,6 +387,10 @@ Aturan `save`:
 
 ### Kontrak layanan OCR struk (opsional, service Python terpisah)
 
+Service siap pakai ada di `../OCR/ocr_service.py` (Flask, default port `5001`,
+endpoint `POST /ocr` dan `GET /health`); panduan menjalankannya ada di
+`../OCR/README.md`. Kontrak yang diharapkan backend:
+
 - Method: `POST` ke `OCR_SERVICE_URL`, body `multipart/form-data` dengan field
   `receipt` berisi file gambar.
 - Respons sukses: JSON berupa array barang, atau objek dengan daftar pada
@@ -433,6 +445,7 @@ baris baru.
 ```text
 finfamily-api/
 ├─ docker-compose.yml        # PostgreSQL 16 (port host 5434)
+├─ Dockerfile                # image API produksi (multi-stage, node:24-alpine)
 ├─ .env.example              # contoh environment
 ├─ src/
 │  ├─ main.ts / app.setup.ts / app.module.ts / seed.ts
@@ -483,7 +496,7 @@ npm run test:e2e
 - Setiap test mengosongkan seluruh tabel lalu menjalankan seed ulang sehingga
   deterministik. File test dijalankan berurutan (`fileParallelism: false`)
   karena memakai database yang sama.
-- Cakupan (7 file, **148 test**):
+- Cakupan (7 file, **154 test**):
   - `app.e2e-spec.ts` — status/health, envelope & validasi, auth, beranda, Pengaturan Keuangan
   - `analysis.e2e-spec.ts` — analisis keluarga/anak/pemantauan
   - `transactions-incomes.e2e-spec.ts` — transaksi, transaksi pribadi Anak, pemasukan tambahan
