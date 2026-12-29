@@ -194,6 +194,8 @@ label `Kepala Keluarga`, `Pasangan`, `Anak`, atau `Kepala Keluarga / Pasangan`.
 - `pengeluaranTetap = kebutuhan + cicilan + tabungan + tagihanLain`
 - `baseSisa = gaji - pengeluaranTetap` (bisa negatif)
 - `extra` = porsi `spendingAllocation` dari pemasukan tambahan bulan tersebut
+  (bawaan saat mencatat pemasukan: seluruh nominal, jadi pemasukan langsung
+  menambah sisa uang bebas belanja; pengguna bisa menyisihkan sebagian)
 - `planAllocation` = jumlah `monthlyNeed` Plan yang `remaining > 0` pada bulan acuan
 - `beforePlan = baseSisa + extra`; `unallocated = beforePlan - planAllocation`;
   `overAllocated = unallocated < 0`; `limit = max(0, unallocated)`
@@ -308,7 +310,9 @@ Catatan undangan:
 | DELETE | `/incomes/:id` | Kepala/Pasangan | Hapus pemasukan |
 
 `source`: `gaji` | `freelance` | `bonus` | `beasiswa` | `lainnya`;
-`spendingAllocation` = porsi pemasukan yang menambah batas belanja bulan itu.
+`spendingAllocation` = porsi pemasukan yang menambah batas belanja bulan itu;
+jika tidak dikirim saat `POST /incomes`, nilainya = `amount` (seluruh
+pemasukan menambah saldo). Kirim `0` bila seluruhnya dianggap surplus.
 
 ### Plan Masa Depan (`/plans`)
 

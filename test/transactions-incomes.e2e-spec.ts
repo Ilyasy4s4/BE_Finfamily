@@ -1040,7 +1040,7 @@ describe('Pemasukan Tambahan', () => {
     expect(sitiView.budget.limit).toBe(1_700_000);
   });
 
-  it('pemasukan dengan porsi belanja 0 / tanpa porsi tidak menambah batas belanja', async () => {
+  it('tanpa porsi belanja, seluruh pemasukan menambah batas belanja; porsi 0 berarti surplus', async () => {
     const income = expectOk(
       await call('post', '/incomes', {
         token: s.ilyas.token,
@@ -1054,31 +1054,32 @@ describe('Pemasukan Tambahan', () => {
       sourceLabel: 'Bonus',
       date: s.today,
       note: '',
-      spendingAllocation: 0,
-      surplus: 100_000,
+      spendingAllocation: 100_000,
+      surplus: 0,
       createdById: s.ilyas.user.id,
     });
 
     const dashboard = await dashboardOf(s.ilyas.token);
-    expect(dashboard.budget.extra).toBe(0);
-    expect(dashboard.budget.limit).toBe(1_500_000);
+    expect(dashboard.budget.extra).toBe(100_000);
+    expect(dashboard.budget.limit).toBe(1_600_000);
+    expect(dashboard.usage.remaining).toBe(550_000);
 
-    // Alokasi = nominal penuh tetap diperbolehkan.
-    const full = expectOk(
+    // Porsi 0 eksplisit: seluruhnya dianggap surplus, tidak menambah batas.
+    const saved = expectOk(
       await call('post', '/incomes', {
         token: s.ilyas.token,
         body: {
           amount: 100_000,
           source: 'beasiswa',
-          spendingAllocation: 100_000,
+          spendingAllocation: 0,
         },
       }),
       201,
     );
-    expect(full).toMatchObject({
+    expect(saved).toMatchObject({
       sourceLabel: 'Beasiswa',
-      spendingAllocation: 100_000,
-      surplus: 0,
+      spendingAllocation: 0,
+      surplus: 100_000,
     });
     const after = await dashboardOf(s.ilyas.token);
     expect(after.budget.extra).toBe(100_000);
@@ -1215,8 +1216,8 @@ describe('Pemasukan Tambahan', () => {
         amount: 250_000,
         source: 'freelance',
         note: 'Sampingan',
-        spendingAllocation: 0,
-        surplus: 250_000,
+        spendingAllocation: 250_000,
+        surplus: 0,
       });
     }
     expectError(

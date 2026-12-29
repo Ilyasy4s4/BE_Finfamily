@@ -96,7 +96,9 @@ export class IncomesService {
   async create(user: AuthUser, dto: CreateIncomeDto): Promise<IncomeView> {
     const date = dto.date ?? todayIso();
     this.assertDate(date);
-    const allocation = dto.spendingAllocation ?? 0;
+    // Bawaan: seluruh pemasukan menambah batas belanja bulan ini. Pengguna
+    // tetap bisa menyisihkan sebagian (termasuk 0) untuk surplus/tabungan.
+    const allocation = dto.spendingAllocation ?? dto.amount;
     this.assertAllocation(dto.amount, allocation);
     const row = await this.incomes.save(
       this.incomes.create({

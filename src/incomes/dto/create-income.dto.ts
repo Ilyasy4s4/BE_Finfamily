@@ -45,7 +45,8 @@ export class CreateIncomeDto {
 
   /**
    * Porsi yang boleh menambah batas belanja bulan ini (0..amount).
-   * Sisanya dianggap surplus/tabungan.
+   * Jika tidak diisi, seluruh nominal menambah batas belanja. Sisanya
+   * dianggap surplus/tabungan.
    */
   @IsOptional()
   @IsInt({ message: 'Alokasi belanja harus berupa bilangan bulat' })
