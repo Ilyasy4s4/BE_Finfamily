@@ -18,6 +18,7 @@ import { CreateInviteDto } from './dto/create-invite.dto.js';
 import { FamilyMember } from './entities/family-member.entity.js';
 import { Family } from './entities/family.entity.js';
 import { Invite, type InviteRole } from './entities/invite.entity.js';
+import { FamiliesService } from './families.service.js';
 
 /** Alfabet kode undangan: tanpa I, O, 0, 1 agar tidak salah baca. */
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -101,6 +102,7 @@ export class InvitesService {
     private readonly users: Repository<User>,
     private readonly authService: AuthService,
     private readonly dataSource: DataSource,
+    private readonly familiesService: FamiliesService,
   ) {}
 
   normalizeCode(code: string): string {
@@ -320,6 +322,10 @@ export class InvitesService {
 
       const target = await userRepo.findOneBy({ id: user.id });
       if (!target) return { reason: 'invalid' as const };
+      const previousFamilyId = target.activeFamilyId;
+      const previousMemberships = await memberRepo.find({
+        where: { userId: target.id },
+      });
 
       const ownFamily = await familyRepo.findOneBy({ ownerId: target.id });
       const isInOtherFamily =
@@ -370,6 +376,10 @@ export class InvitesService {
         role: invite.role,
         family,
         owner,
+        previousFamilyIds: [
+          previousFamilyId,
+          ...previousMemberships.map((membership) => membership.familyId),
+        ].filter((id): id is string => id !== null),
       };
     });
 
@@ -389,6 +399,13 @@ export class InvitesService {
       case null:
         break;
     }
+
+    await this.familiesService.invalidateFamilyCache(outcome.family.id);
+    await Promise.all(
+      [...new Set(outcome.previousFamilyIds)].map((familyId) =>
+        this.familiesService.invalidateFamilyCache(familyId),
+      ),
+    );
 
     const updated = await this.authService.resolveAuthUser(user.id);
     if (!updated) throw new NotFoundException('Akun tidak ditemukan');

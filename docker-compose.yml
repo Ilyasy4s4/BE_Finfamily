@@ -1,3 +1,4 @@
+
 services:
   # Database PostgreSQL untuk FinFamily API
   postgres-db:
@@ -9,12 +10,8 @@ services:
       POSTGRES_PASSWORD: supersecretpassword
       POSTGRES_DB: finfamily_db
     ports:
-      # Format: PortKomputer:PortContainer
-      # 5434 dipakai agar tidak bentrok dengan container database lain di komputer
-      # (mis. database kelas di port 5432). Samakan dengan DB_PORT di .env.
       - "5434:5432"
     volumes:
-      # Menyimpan data database
       - finfamily_postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d finfamily_db"]
@@ -22,5 +19,19 @@ services:
       timeout: 5s
       retries: 10
 
+  # Redis untuk FinFamily API
+  redis:
+    image: redis:7-alpine
+    container_name: finfamily_redis_container
+    restart: always
+    command: >
+      redis-server --appendonly yes
+      --requirepass ${REDIS_PASSWORD}
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - finfamily_redis_data:/data
+
 volumes:
   finfamily_postgres_data:
+  finfamily_redis_data:

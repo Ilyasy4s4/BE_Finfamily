@@ -1,6 +1,8 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { CacheModule } from '@nestjs/cache-manager';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { redisStore } from 'cache-manager-redis-yet';
 import Joi from 'joi';
 import { AiModule } from './ai/ai.module.js';
 import { AnalysisModule } from './analysis/analysis.module.js';
@@ -32,6 +34,10 @@ import { TransactionsModule } from './transactions/transactions.module.js';
 
         CORS_ORIGIN: Joi.string().default('*'),
         API_PREFIX: Joi.string().default('api/v1'),
+        REDIS_HOST: Joi.string().default('localhost'),
+        REDIS_PORT: Joi.number().integer().min(1).max(65535).default(6379),
+        REDIS_PASSWORD: Joi.string().allow('').optional(),
+        REDIS_DEFAULT_TTL: Joi.number().integer().min(1).default(60000),
 
         DB_HOST: Joi.string().required(),
         DB_PORT: Joi.number().integer().default(5432),
@@ -63,6 +69,22 @@ import { TransactionsModule } from './transactions/transactions.module.js';
           .default(30000),
 
         SWAGGER_ENABLED: Joi.boolean().default(true),
+      }),
+    }),
+
+    CacheModule.registerAsync({
+      isGlobal: true,
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: async (configService: ConfigService) => ({
+        store: await redisStore({
+          socket: {
+            host: configService.get<string>('REDIS_HOST', 'localhost'),
+            port: configService.get<number>('REDIS_PORT', 6379),
+          },
+          password: configService.get<string>('REDIS_PASSWORD') || undefined,
+          ttl: configService.get<number>('REDIS_DEFAULT_TTL', 60000),
+        }),
       }),
     }),
 

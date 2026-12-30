@@ -1,14 +1,17 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { OAuth2Client } from 'google-auth-library';
 import bcrypt from 'bcryptjs';
+import type { Cache } from 'cache-manager';
 import { DataSource, Not, Repository } from 'typeorm';
 import {
   permissionsFor,
@@ -17,6 +20,7 @@ import {
 } from '../common/interfaces/auth-user.interface.js';
 import { FamilyMember } from '../families/entities/family-member.entity.js';
 import { Family } from '../families/entities/family.entity.js';
+import { familyCacheKey } from '../families/family-cache.js';
 import { FinanceSetup } from '../finance/entities/finance-setup.entity.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { GoogleLoginDto } from './dto/google-login.dto.js';
@@ -55,6 +59,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
     private readonly dataSource: DataSource,
+    @Inject(CACHE_MANAGER) private readonly cache: Cache,
   ) {
     const clientId = this.configService.get<string>('GOOGLE_WEB_CLIENT_ID');
     this.oAuth2Client = new OAuth2Client(clientId);
@@ -236,6 +241,10 @@ export class AuthService {
   ): Promise<AuthUser> {
     const name = dto.name.trim();
     await this.users.update({ id: userId }, { name });
+    const membership = await this.members.findOneBy({ userId });
+    if (membership) {
+      await this.cache.del(familyCacheKey(membership.familyId));
+    }
     const user = await this.resolveAuthUser(userId);
     if (!user) throw new UnauthorizedException('Akun tidak ditemukan');
     return user;

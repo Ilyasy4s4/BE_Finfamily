@@ -16,13 +16,13 @@ beserta panel admin, dan helper AI berbasis aturan.
 ## 1. Prasyarat
 
 - **Node.js 20+** (diuji dengan Node 24.11.1) dan npm
-- **Docker Desktop** (untuk PostgreSQL) atau PostgreSQL lokal
-- Port yang dipakai: **3000** (API) dan **5434** (PostgreSQL di host)
+- **Docker Desktop** (untuk PostgreSQL dan Redis) atau layanan lokal yang setara
+- Port yang dipakai: **3000** (API), **5434** (PostgreSQL di host), dan **6379** (Redis)
 
 ## 2. Menjalankan
 
 ```bash
-# 1) Nyalakan PostgreSQL (container finfamily_postgres_container, port host 5434)
+# 1) Nyalakan PostgreSQL dan Redis
 docker compose up -d
 
 # 2) Install dependency
@@ -67,6 +67,10 @@ Validasi env dilakukan Joi saat aplikasi start (gagal cepat bila salah).
 | `NODE_ENV` | `development` | `development` / `staging` / `production` / `test` |
 | `CORS_ORIGIN` | `*` | Origin yang diizinkan, pisahkan dengan koma; `*` = semua |
 | `API_PREFIX` | `api/v1` | Prefix global semua endpoint |
+| `REDIS_HOST` | `localhost` | Host Redis untuk cache data keluarga |
+| `REDIS_PORT` | `6379` | Port Redis |
+| `REDIS_PASSWORD` | (kosong) | Password Redis; samakan dengan konfigurasi service Redis di Docker Compose |
+| `REDIS_DEFAULT_TTL` | `60000` | Masa cache keluarga dalam milidetik (default 60 detik) |
 | `DB_HOST` | `localhost` | Host PostgreSQL |
 | `DB_PORT` | `5434` | Samakan dengan `docker-compose.yml` (`5434:5432`) |
 | `DB_USERNAME` | `postgres` | User database |
