@@ -84,6 +84,7 @@ import { TransactionsModule } from './transactions/transactions.module.js';
           },
           password: configService.get<string>('REDIS_PASSWORD') || undefined,
           ttl: configService.get<number>('REDIS_DEFAULT_TTL', 60000),
+          keyPrefix: `finfamily:${configService.get<string>('NODE_ENV', 'development')}:${configService.get<string>('DB_DATABASE', 'default')}`,
         }),
       }),
     }),

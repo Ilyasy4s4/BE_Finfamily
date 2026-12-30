@@ -309,6 +309,7 @@ export class AuthService {
 
     // Data tidak konsisten (mis. keluarga/keanggotaan hilang): kembali ke ruang pribadi.
     if (!activeFamily || !membership) {
+      const previousFamilyId = user.activeFamilyId;
       activeFamily = ownFamily;
       membership = await this.members.findOneBy({
         familyId: ownFamily.id,
@@ -331,6 +332,18 @@ export class AuthService {
           { activeFamilyId: ownFamily.id },
         );
       }
+      const affectedFamilyIds = [
+        ...new Set(
+          [previousFamilyId, ownFamily.id].filter(
+            (id): id is string => id !== null,
+          ),
+        ),
+      ];
+      await Promise.all(
+        affectedFamilyIds.map((familyId) =>
+          this.cache.del(familyCacheKey(familyId)),
+        ),
+      );
     }
 
     const owner =
