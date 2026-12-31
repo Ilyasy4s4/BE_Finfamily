@@ -38,6 +38,9 @@ export interface CreateTestAppOptions {
   /** Kosong = perilaku default tanpa layanan OCR (scan foto -> 503). */
   ocrServiceUrl?: string;
   ocrTimeoutMs?: number;
+  /** Kosong = asisten belum dikonfigurasi (503). */
+  agentApiUrl?: string;
+  agentTimeoutMs?: number;
 }
 
 function quoteIdentifier(name: string): string {
@@ -112,6 +115,8 @@ export async function createTestApp(
     ADMIN_API_KEY: 'finfamily-test-admin-key',
     OCR_SERVICE_URL: options.ocrServiceUrl ?? '',
     OCR_TIMEOUT_MS: String(options.ocrTimeoutMs ?? 30_000),
+    AGENT_API_URL: options.agentApiUrl ?? '',
+    AGENT_TIMEOUT_MS: String(options.agentTimeoutMs ?? 60_000),
     SWAGGER_ENABLED: 'false',
   });
 

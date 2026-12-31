@@ -2,6 +2,8 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import Joi from 'joi';
+import { AgentModule } from './agent/agent.module.js';
+import { AdminModule } from './admin/admin.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { AnalysisModule } from './analysis/analysis.module.js';
 import { AppController } from './app.controller.js';
@@ -55,12 +57,24 @@ import { TransactionsModule } from './transactions/transactions.module.js';
           .min(8)
           .default('finfamily-admin-dev-key'),
 
+        // Login dashboard admin.
+        ADMIN_EMAIL: Joi.string().email({ tlds: false }).allow('').default(''),
+        ADMIN_PASSWORD: Joi.string().min(8).allow('').default(''),
+        ADMIN_JWT_SECRET: Joi.string().min(32).allow('').default(''),
+
         OCR_SERVICE_URL: Joi.string().allow('').default(''),
         OCR_TIMEOUT_MS: Joi.number()
           .integer()
           .min(1000)
           .max(120000)
           .default(30000),
+
+        AGENT_API_URL: Joi.string().allow('').default(''),
+        AGENT_TIMEOUT_MS: Joi.number()
+          .integer()
+          .min(1000)
+          .max(120000)
+          .default(60000),
 
         SWAGGER_ENABLED: Joi.boolean().default(true),
       }),
@@ -88,6 +102,7 @@ import { TransactionsModule } from './transactions/transactions.module.js';
     }),
 
     AuthModule,
+    AdminModule,
     FamiliesModule,
     FinanceModule,
     TransactionsModule,
@@ -99,6 +114,7 @@ import { TransactionsModule } from './transactions/transactions.module.js';
     FeedbackModule,
     AiModule,
     ReceiptsModule,
+    AgentModule,
     SeedModule,
   ],
   controllers: [AppController],
@@ -109,3 +125,4 @@ export class AppModule implements NestModule {
     consumer.apply(LogMiddlewareMiddleware).forRoutes('{*splat}');
   }
 }
+

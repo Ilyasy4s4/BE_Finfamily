@@ -982,11 +982,12 @@ describe('Pengaturan Keuangan', () => {
       limit: 9_000_000,
     });
     expect(dashboard.usage).toMatchObject({
-      used: 1_050_000,
+      // Jatah kebutuhan 0, jadi Primer 2,4 jt ikut memotong bebas belanja.
+      used: 3_450_000,
       limit: 9_000_000,
       status: 'aman',
     });
-    expect(dashboard.remaining).toBe(7_950_000);
+    expect(dashboard.remaining).toBe(5_550_000);
     expect(dashboard.insight.condition).toBe('aman');
   });
 
@@ -1034,14 +1035,15 @@ describe('Pengaturan Keuangan', () => {
       limit: 0,
     });
     expect(dashboard.usage).toMatchObject({
-      used: 1_050_000,
+      // Primer 2,4 jt melebihi jatah 1,5 jt sebesar 900 rb.
+      used: 1_950_000,
       limit: 0,
       percent: 100,
-      remaining: -1_050_000,
+      remaining: -1_950_000,
       status: 'melebihi',
       statusLabel: 'Melebihi 100%',
     });
-    expect(dashboard.remaining).toBe(-1_050_000);
+    expect(dashboard.remaining).toBe(-1_950_000);
     expect(dashboard.insight.condition).toBe('overleveraged');
   });
 

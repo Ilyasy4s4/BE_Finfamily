@@ -1,3 +1,4 @@
+import { POS_VALUES, type Pos } from '../../domain/pos.js';
 import { Transform } from 'class-transformer';
 import {
   IsDateOnly,
@@ -53,4 +54,11 @@ export class CreateTransactionDto {
   @IsString({ message: 'Catatan harus berupa teks' })
   @MaxLength(500, { message: 'Catatan maksimal 500 karakter' })
   note?: string;
+
+  /** Pos anggaran; jika kosong diusulkan dari nama barang. */
+  @IsOptional()
+  @IsIn(POS_VALUES, {
+    message: 'Pos harus kebutuhan, tagihan, cicilan, atau bebas',
+  })
+  pos?: Pos;
 }

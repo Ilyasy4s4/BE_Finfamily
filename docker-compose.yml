@@ -22,5 +22,20 @@ services:
       timeout: 5s
       retries: 10
 
+  redis:
+    image: redis:7-alpine
+    container_name: finfamily_redis_container
+    restart: always
+    # Otomatis baca REDIS_PASSWORD dari .env!
+    command: >
+      redis-server --appendonly yes
+      --requirepass ${REDIS_PASSWORD}
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - finfamily_redis_data:/data
+
+
 volumes:
   finfamily_postgres_data:
+  lumina_redis_data:

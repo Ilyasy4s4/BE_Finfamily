@@ -17,6 +17,7 @@ import {
   KATEGORI_VALUES,
   type Kategori,
 } from '../domain/classification.js';
+import { suggestPos } from '../domain/pos.js';
 import { ReceiptSave } from './entities/receipt-save.entity.js';
 import { SaveReceiptDto } from './dto/save-receipt.dto.js';
 import { ScanReceiptDto } from './dto/scan-receipt.dto.js';
@@ -286,6 +287,7 @@ export class ReceiptsService {
       name: item.name.trim(),
       price: item.price,
       kategori: item.kategori ?? classifyItemName(item.name.trim()),
+      pos: item.pos,
     }));
     const total = items.reduce((sum, item) => sum + item.price, 0);
     const isPersonal = user.role === 'anak';
@@ -312,6 +314,7 @@ export class ReceiptsService {
             name: item.name,
             amount: item.price,
             kategori: item.kategori,
+            pos: item.pos ?? suggestPos(item.name, item.kategori),
             date,
             note: RECEIPT_SCAN_NOTE,
             authorId: user.id,

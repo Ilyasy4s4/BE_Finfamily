@@ -1,3 +1,4 @@
+import { POS_VALUES, type Pos } from '../../domain/pos.js';
 import { Transform } from 'class-transformer';
 import {
   IsIn,
@@ -36,4 +37,11 @@ export class ReceiptItemInputDto {
     message: 'Kategori harus primer, sekunder, atau tersier',
   })
   kategori?: Kategori;
+
+  /** Pos anggaran; jika kosong diusulkan dari nama barang. */
+  @IsOptional()
+  @IsIn(POS_VALUES, {
+    message: 'Pos harus kebutuhan, tagihan, cicilan, atau bebas',
+  })
+  pos?: Pos;
 }

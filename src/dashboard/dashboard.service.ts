@@ -32,6 +32,7 @@ import {
   assessPlan,
   computePlanMetrics,
 } from '../domain/plan.js';
+import type { PosSummary } from '../domain/pos.js';
 import { FamilyMember } from '../families/entities/family-member.entity.js';
 import {
   FinanceStateService,
@@ -59,6 +60,7 @@ export interface FamilyDashboardView {
   month: string;
   budget: BudgetSnapshot;
   totals: CategoryTotals;
+  pos: PosSummary[];
   usage: UsageSummary;
   /** Sisa batas belanja = limit - used (bisa negatif). */
   remaining: number;
@@ -194,6 +196,7 @@ export class DashboardService {
       month: context.monthKey,
       budget: context.budget,
       totals: context.totals,
+      pos: context.pos,
       usage: context.usage,
       remaining,
       setup,

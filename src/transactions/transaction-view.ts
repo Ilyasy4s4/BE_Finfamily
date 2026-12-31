@@ -1,4 +1,5 @@
 import { KATEGORI_LABELS, type Kategori } from '../domain/classification.js';
+import { effectivePos, type Pos } from '../domain/pos.js';
 import type { Transaction } from './entities/transaction.entity.js';
 
 /** Bentuk transaksi yang dikirim ke klien (Flutter). */
@@ -9,6 +10,7 @@ export interface TransactionView {
   amount: number;
   kategori: Kategori;
   kategoriLabel: string;
+  pos: Pos;
   date: string;
   note: string;
   authorId: string;
@@ -36,6 +38,7 @@ export function toTransactionView(
     amount: row.amount,
     kategori: row.kategori,
     kategoriLabel: KATEGORI_LABELS[row.kategori],
+    pos: effectivePos(row),
     date: row.date,
     note: row.note,
     authorId: row.authorId,

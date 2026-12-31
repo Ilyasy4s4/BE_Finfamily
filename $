@@ -1,0 +1,3 @@
+      PID    PPID    PGID     WINPID   TTY         UID    STIME COMMAND
+     2071    2022    2071      28168  cons0     197609 16:12:29 /usr/bin/PS
+     2022       1    2022      10384  cons0     197609 16:12:14 /usr/bin/bash

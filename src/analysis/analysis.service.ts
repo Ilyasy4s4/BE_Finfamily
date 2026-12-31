@@ -35,6 +35,7 @@ import {
   type ChildSpendingInsight,
 } from '../domain/classification.js';
 import type { FinanceSetupValues } from '../domain/finance.js';
+import type { PosSummary } from '../domain/pos.js';
 import { FamilyMember } from '../families/entities/family-member.entity.js';
 import {
   FinanceStateService,
@@ -68,6 +69,7 @@ export interface AuthorBreakdown {
 export interface AnalysisSummary {
   month: string;
   totals: CategoryTotals;
+  pos: PosSummary[];
   shares: AnalysisShares;
   usage: UsageSummary;
   budget: BudgetSnapshot;
@@ -246,6 +248,7 @@ export class AnalysisService {
     return {
       month: context.monthKey,
       totals: context.totals,
+      pos: context.pos,
       shares: {
         primer: { tenths: tenths[0], percentLabel: formatTenths(tenths[0]) },
         sekunder: { tenths: tenths[1], percentLabel: formatTenths(tenths[1]) },

@@ -79,9 +79,9 @@ export function buildNotifications(args: {
         id: `budget-${key}-100`,
         title: 'Batas belanja sudah terlampaui',
         message:
-          `Pengeluaran Sekunder + Tersier ${formatRupiah(summary.used)} ` +
+          `Pemakaian bebas belanja ${formatRupiah(summary.used)} ` +
           `melewati batas ${formatRupiah(summary.limit)}. ` +
-          'Tahan belanja non-primer sampai akhir bulan.',
+          'Tahan belanja yang tidak perlu sampai akhir bulan.',
         level: 'danger',
         actionTab: 2,
       });
@@ -92,7 +92,7 @@ export function buildNotifications(args: {
         message:
           `Pemakaian sudah ${summary.percent}% dari batas. ` +
           `Sisa ${formatRupiah(summary.limit - summary.used)} untuk ` +
-          'Sekunder dan Tersier bulan ini.',
+          'belanja bebas bulan ini.',
         level: 'danger',
         actionTab: 2,
       });

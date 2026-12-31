@@ -8,6 +8,7 @@ import {
 } from 'typeorm';
 import { bigintNumber } from '../../common/db/bigint.transformer.js';
 import type { Kategori } from '../../domain/classification.js';
+import type { Pos } from '../../domain/pos.js';
 
 @Entity('transactions')
 @Index('idx_transactions_family_date', ['familyId', 'date'])
@@ -28,6 +29,10 @@ export class Transaction {
 
   @Column({ type: 'varchar', length: 16 })
   kategori: Kategori;
+
+  /** Pos anggaran; null pada data lama (diturunkan dari kategori). */
+  @Column({ type: 'varchar', length: 16, nullable: true })
+  pos: Pos | null;
 
   /** Tanggal transaksi (YYYY-MM-DD), tidak pernah melebihi hari ini. */
   @Column({ type: 'date' })

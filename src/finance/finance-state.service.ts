@@ -27,6 +27,7 @@ import {
   type PlanGoal,
   type PlanValues,
 } from '../domain/plan.js';
+import { summarizePos, type PosSummary } from '../domain/pos.js';
 import { ExtraIncome } from '../incomes/entities/extra-income.entity.js';
 import { PlanDeposit } from '../plans/entities/plan-deposit.entity.js';
 import { Plan } from '../plans/entities/plan.entity.js';
@@ -52,7 +53,7 @@ export interface CategoryTotals {
   sekunder: number;
   tersier: number;
   total: number;
-  /** Sekunder + Tersier (pemakaian batas belanja). */
+  /** Pemakaian bebas belanja: pos bebas + kelebihan pos lain. */
   used: number;
 }
 
@@ -71,6 +72,8 @@ export interface MonthContext {
   budget: BudgetSnapshot;
   totals: CategoryTotals;
   usage: UsageSummary;
+  /** Jatah & pemakaian pos kebutuhan, tagihan, cicilan. */
+  pos: PosSummary[];
 }
 
 /**
@@ -179,7 +182,7 @@ export class FinanceStateService {
   }
 
   /** Total pengeluaran keluarga (tanpa transaksi pribadi Anak) satu bulan. */
-  totalsOf(rows: Transaction[]): CategoryTotals {
+  totalsOf(rows: Transaction[], bebasTerpakai: number): CategoryTotals {
     let primer = 0;
     let sekunder = 0;
     let tersier = 0;
@@ -194,7 +197,7 @@ export class FinanceStateService {
       sekunder,
       tersier,
       total: primer + sekunder + tersier,
-      used: sekunder + tersier,
+      used: bebasTerpakai,
     };
   }
 
@@ -227,7 +230,8 @@ export class FinanceStateService {
     );
     const planAllocation = this.planAllocationOf(plans, phase);
     const budget = buildBudgetSnapshot({ baseSisa, extra, planAllocation });
-    const totals = this.totalsOf(monthTransactions);
+    const breakdown = summarizePos(monthTransactions, setup);
+    const totals = this.totalsOf(monthTransactions, breakdown.bebasTerpakai);
     const usage = buildUsageSummary(totals.used, budget.limit);
 
     return {
@@ -243,6 +247,7 @@ export class FinanceStateService {
       budget,
       totals,
       usage,
+      pos: breakdown.pos,
     };
   }
 }

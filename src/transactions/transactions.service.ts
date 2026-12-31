@@ -21,6 +21,7 @@ import {
   todayIso,
 } from '../common/utils/date-only.js';
 import { classifyItemName } from '../domain/classification.js';
+import { suggestPos } from '../domain/pos.js';
 import { FamilyMember } from '../families/entities/family-member.entity.js';
 import { CreateTransactionDto } from './dto/create-transaction.dto.js';
 import { ListTransactionsQueryDto } from './dto/list-transactions-query.dto.js';
@@ -190,6 +191,7 @@ export class TransactionsService {
         name,
         amount: dto.amount,
         kategori,
+        pos: dto.pos ?? suggestPos(name, kategori),
         date,
         note: dto.note?.trim() ?? '',
         authorId: user.id,
@@ -215,6 +217,7 @@ export class TransactionsService {
     if (dto.name !== undefined) row.name = dto.name.trim();
     if (dto.amount !== undefined) row.amount = dto.amount;
     if (dto.kategori !== undefined) row.kategori = dto.kategori;
+    if (dto.pos !== undefined) row.pos = dto.pos;
     if (dto.note !== undefined) row.note = dto.note.trim();
     const saved = await this.transactions.save(row);
     return this.viewOf(saved);
